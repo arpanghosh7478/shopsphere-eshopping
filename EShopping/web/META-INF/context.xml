@@ -11,8 +11,8 @@
               maxActive="20"
               maxIdle="5"
               maxWait="10000"
-              username="eshop"
-              password="password"
+              username=null
+              password=null
               driverClassName="oracle.jdbc.driver.OracleDriver"
               url="jdbc:oracle:thin:@localhost:1521:xe"
               validationQuery="SELECT 1 FROM DUAL"
