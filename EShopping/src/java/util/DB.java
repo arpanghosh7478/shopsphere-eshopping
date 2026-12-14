@@ -25,15 +25,15 @@ public class DB {
             } else {
                 // Default values if properties file not found
                 URL = "jdbc:oracle:thin:@localhost:1521:xe";
-                USERNAME = "eshop";
-                PASSWORD = "password";
+                USERNAME = null;
+                PASSWORD = null;
             }
         } catch (Exception e) {
             System.err.println("Error loading database properties: " + e.getMessage());
             // Set default values
             URL = "jdbc:oracle:thin:@localhost:1521:xe";
-            USERNAME = "eshop";
-            PASSWORD = "password";
+            USERNAME = null;
+            PASSWORD = null;
         }
     }
     
