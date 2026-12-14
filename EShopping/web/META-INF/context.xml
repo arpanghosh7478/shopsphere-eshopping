@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Context path="/EShopping"/>
+
+
+<!--<?xml version="1.0" encoding="UTF-8"?>
+<Context antiJARLocking="true" path="/EShopping">
+     Oracle Database Connection Pool 
+    <Resource name="jdbc/EShopDB"
+              auth="Container"
+              type="javax.sql.DataSource"
+              maxActive="20"
+              maxIdle="5"
+              maxWait="10000"
+              username="eshop"
+              password="password"
+              driverClassName="oracle.jdbc.driver.OracleDriver"
+              url="jdbc:oracle:thin:@localhost:1521:xe"
+              validationQuery="SELECT 1 FROM DUAL"
+              testOnBorrow="true"
+              testOnReturn="false"
+              testWhileIdle="true"
+              timeBetweenEvictionRunsMillis="10000"
+              minEvictableIdleTimeMillis="60000" />
+</Context>-->

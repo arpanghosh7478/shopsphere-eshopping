@@ -1,0 +1,94 @@
+<%@ page import="model.User" %>
+<%@ page import="dao.CartDAO" %>
+<%
+    User currentUser = (User) session.getAttribute("user");
+    int cartCount = 0;
+    if (currentUser != null) {
+        CartDAO cartDAO = new CartDAO();
+        cartCount = cartDAO.getCartItemCount(currentUser.getUserId());
+    }
+%>
+
+<header class="header">
+    <div class="container">
+        <a href="index.jsp" class="logo">ShopSphere</a>
+        
+        <nav>
+            <ul class="nav-links">
+                <li><a href="index.jsp">Home</a></li>
+                <li><a href="products.jsp">Products</a></li>
+                
+                <% if (currentUser != null) { %>
+                    <% if ("USER".equals(currentUser.getUserType())) { %>
+                        <li>
+                            <a href="cart.jsp">
+                                Cart 
+                                <% if (cartCount > 0) { %>
+                                    <span style="background: #e53e3e; color: white; padding: 2px 6px; border-radius: 10px; font-size: 12px; margin-left: 5px;"><%= cartCount %></span>
+                                <% } %>
+                            </a>
+                        </li>
+                        <li><a href="orders.jsp">My Orders</a></li>
+                    <% } else if ("SELLER".equals(currentUser.getUserType())) { %>
+                        <li><a href="products.jsp?action=seller">My Products</a></li>
+                        <li><a href="orders.jsp">Orders</a></li>
+                    <% } else if ("ADMIN".equals(currentUser.getUserType())) { %>
+                        <li><a href="admin.jsp">Admin Panel</a></li>
+                    <% } %>
+                    
+                    <li style="color: #fff; padding: 0.5rem;">Welcome, <%= currentUser.getFullName() %></li>
+                    <li><a href="auth?action=logout">Logout</a></li>
+                <% } else { %>
+                    <li><a href="login.jsp">Login</a></li>
+                    <li><a href="register.jsp">Register</a></li>
+                <% } %>
+            </ul>
+        </nav>
+    </div>
+</header>
+
+<!-- Display Messages -->
+<%
+    String successMsg = (String) session.getAttribute("success");
+    String errorMsg = (String) session.getAttribute("error");
+    String cartMessage = (String) session.getAttribute("cartMessage");
+    String cartError = (String) session.getAttribute("cartError");
+    String orderSuccess = (String) session.getAttribute("orderSuccess");
+    
+    // Clear messages after displaying
+    session.removeAttribute("success");
+    session.removeAttribute("error");
+    session.removeAttribute("cartMessage");
+    session.removeAttribute("cartError");
+    session.removeAttribute("orderSuccess");
+%>
+
+<% if (successMsg != null) { %>
+    <div class="container">
+        <div class="alert alert-success"><%= successMsg %></div>
+    </div>
+<% } %>
+
+<% if (errorMsg != null) { %>
+    <div class="container">
+        <div class="alert alert-error"><%= errorMsg %></div>
+    </div>
+<% } %>
+
+<% if (cartMessage != null) { %>
+    <div class="container">
+        <div class="alert alert-success"><%= cartMessage %></div>
+    </div>
+<% } %>
+
+<% if (cartError != null) { %>
+    <div class="container">
+        <div class="alert alert-error"><%= cartError %></div>
+    </div>
+<% } %>
+
+<% if (orderSuccess != null) { %>
+    <div class="container">
+        <div class="alert alert-success"><%= orderSuccess %></div>
+    </div>
+<% } %>

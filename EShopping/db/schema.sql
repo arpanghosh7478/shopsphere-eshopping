@@ -1,0 +1,283 @@
+-- ====================================================================
+-- E-Shopping Web Application Database Schema
+-- Oracle Database Script
+-- Compatible with Oracle 11g XE and higher
+-- ====================================================================
+
+-- Display script start message
+SELECT 'Starting E-Shopping Database Schema Creation...' as MESSAGE FROM DUAL;
+
+-- Drop existing tables and sequences (if they exist)
+-- Order is important due to foreign key constraints
+BEGIN
+    EXECUTE IMMEDIATE 'DROP TABLE ORDER_ITEMS CASCADE CONSTRAINTS';
+EXCEPTION
+    WHEN OTHERS THEN NULL;
+END;
+/
+
+BEGIN
+    EXECUTE IMMEDIATE 'DROP TABLE ORDERS CASCADE CONSTRAINTS';
+EXCEPTION
+    WHEN OTHERS THEN NULL;
+END;
+/
+
+BEGIN
+    EXECUTE IMMEDIATE 'DROP TABLE CART CASCADE CONSTRAINTS';
+EXCEPTION
+    WHEN OTHERS THEN NULL;
+END;
+/
+
+BEGIN
+    EXECUTE IMMEDIATE 'DROP TABLE PRODUCTS CASCADE CONSTRAINTS';
+EXCEPTION
+    WHEN OTHERS THEN NULL;
+END;
+/
+
+BEGIN
+    EXECUTE IMMEDIATE 'DROP TABLE USERS CASCADE CONSTRAINTS';
+EXCEPTION
+    WHEN OTHERS THEN NULL;
+END;
+/
+
+-- Drop sequences
+BEGIN
+    EXECUTE IMMEDIATE 'DROP SEQUENCE USER_SEQ';
+EXCEPTION
+    WHEN OTHERS THEN NULL;
+END;
+/
+
+BEGIN
+    EXECUTE IMMEDIATE 'DROP SEQUENCE PRODUCT_SEQ';
+EXCEPTION
+    WHEN OTHERS THEN NULL;
+END;
+/
+
+BEGIN
+    EXECUTE IMMEDIATE 'DROP SEQUENCE CART_SEQ';
+EXCEPTION
+    WHEN OTHERS THEN NULL;
+END;
+/
+
+BEGIN
+    EXECUTE IMMEDIATE 'DROP SEQUENCE ORDER_SEQ';
+EXCEPTION
+    WHEN OTHERS THEN NULL;
+END;
+/
+
+BEGIN
+    EXECUTE IMMEDIATE 'DROP SEQUENCE ORDER_ITEM_SEQ';
+EXCEPTION
+    WHEN OTHERS THEN NULL;
+END;
+/
+
+-- ====================================================================
+-- CREATE TABLES
+-- ====================================================================
+
+-- Create USERS table
+CREATE TABLE USERS (
+    USER_ID NUMBER(10) PRIMARY KEY,
+    FULL_NAME VARCHAR2(100) NOT NULL,
+    EMAIL VARCHAR2(100) UNIQUE NOT NULL,
+    CONTACT VARCHAR2(15) NOT NULL,
+    PASSWORD VARCHAR2(64) NOT NULL, -- SHA-256 hash (64 characters)
+    USER_TYPE VARCHAR2(10) DEFAULT 'USER' CHECK (USER_TYPE IN ('USER', 'SELLER', 'ADMIN')),
+    CREATED_DATE DATE DEFAULT SYSDATE,
+    STATUS VARCHAR2(10) DEFAULT 'ACTIVE' CHECK (STATUS IN ('ACTIVE', 'INACTIVE'))
+);
+
+-- Create PRODUCTS table
+CREATE TABLE PRODUCTS (
+    PRODUCT_ID NUMBER(10) PRIMARY KEY,
+    PRODUCT_NAME VARCHAR2(200) NOT NULL,
+    PRICE NUMBER(10,2) NOT NULL CHECK (PRICE > 0),
+    BRAND VARCHAR2(100) NOT NULL,
+    QUANTITY NUMBER(8) NOT NULL CHECK (QUANTITY >= 0),
+    DESCRIPTION CLOB,
+    IMAGE_PATH VARCHAR2(500),
+    SELLER_ID NUMBER(10) NOT NULL,
+    CREATED_DATE DATE DEFAULT SYSDATE,
+    STATUS VARCHAR2(10) DEFAULT 'ACTIVE' CHECK (STATUS IN ('ACTIVE', 'INACTIVE')),
+    CONSTRAINT FK_PRODUCT_SELLER FOREIGN KEY (SELLER_ID) REFERENCES USERS(USER_ID) ON DELETE CASCADE
+);
+
+-- Create CART table
+CREATE TABLE CART (
+    CART_ID NUMBER(10) PRIMARY KEY,
+    USER_ID NUMBER(10) NOT NULL,
+    PRODUCT_ID NUMBER(10) NOT NULL,
+    QUANTITY NUMBER(5) NOT NULL CHECK (QUANTITY > 0),
+    ADDED_DATE DATE DEFAULT SYSDATE,
+    CONSTRAINT FK_CART_USER FOREIGN KEY (USER_ID) REFERENCES USERS(USER_ID) ON DELETE CASCADE,
+    CONSTRAINT FK_CART_PRODUCT FOREIGN KEY (PRODUCT_ID) REFERENCES PRODUCTS(PRODUCT_ID) ON DELETE CASCADE,
+    CONSTRAINT UK_CART_USER_PRODUCT UNIQUE (USER_ID, PRODUCT_ID)
+);
+
+-- Create ORDERS table
+CREATE TABLE ORDERS (
+    ORDER_ID NUMBER(10) PRIMARY KEY,
+    USER_ID NUMBER(10) NOT NULL,
+    TOTAL_AMOUNT NUMBER(12,2) NOT NULL CHECK (TOTAL_AMOUNT > 0),
+    SHIPPING_ADDRESS CLOB NOT NULL,
+    CONTACT VARCHAR2(15) NOT NULL,
+    ORDER_STATUS VARCHAR2(20) DEFAULT 'PLACED' CHECK (ORDER_STATUS IN ('PLACED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED')),
+    ORDER_DATE DATE DEFAULT SYSDATE,
+    CONSTRAINT FK_ORDER_USER FOREIGN KEY (USER_ID) REFERENCES USERS(USER_ID) ON DELETE CASCADE
+);
+
+-- Create ORDER_ITEMS table
+CREATE TABLE ORDER_ITEMS (
+    ORDER_ITEM_ID NUMBER(10) PRIMARY KEY,
+    ORDER_ID NUMBER(10) NOT NULL,
+    PRODUCT_ID NUMBER(10) NOT NULL,
+    QUANTITY NUMBER(5) NOT NULL CHECK (QUANTITY > 0),
+    UNIT_PRICE NUMBER(10,2) NOT NULL CHECK (UNIT_PRICE > 0),
+    TOTAL_PRICE NUMBER(12,2) NOT NULL CHECK (TOTAL_PRICE > 0),
+    CONSTRAINT FK_ORDER_ITEM_ORDER FOREIGN KEY (ORDER_ID) REFERENCES ORDERS(ORDER_ID) ON DELETE CASCADE,
+    CONSTRAINT FK_ORDER_ITEM_PRODUCT FOREIGN KEY (PRODUCT_ID) REFERENCES PRODUCTS(PRODUCT_ID) ON DELETE CASCADE
+);
+
+-- ====================================================================
+-- CREATE SEQUENCES
+-- ====================================================================
+
+-- Sequence for USERS table
+CREATE SEQUENCE USER_SEQ 
+    START WITH 1 
+    INCREMENT BY 1 
+    NOCACHE 
+    NOCYCLE;
+
+-- Sequence for PRODUCTS table
+CREATE SEQUENCE PRODUCT_SEQ 
+    START WITH 1000 
+    INCREMENT BY 1 
+    NOCACHE 
+    NOCYCLE;
+
+-- Sequence for CART table
+CREATE SEQUENCE CART_SEQ 
+    START WITH 1 
+    INCREMENT BY 1 
+    NOCACHE 
+    NOCYCLE;
+
+-- Sequence for ORDERS table
+CREATE SEQUENCE ORDER_SEQ 
+    START WITH 10000 
+    INCREMENT BY 1 
+    NOCACHE 
+    NOCYCLE;
+
+-- Sequence for ORDER_ITEMS table
+CREATE SEQUENCE ORDER_ITEM_SEQ 
+    START WITH 1 
+    INCREMENT BY 1 
+    NOCACHE 
+    NOCYCLE;
+
+-- ====================================================================
+-- INSERT SAMPLE DATA
+-- ====================================================================
+
+-- Insert default admin user
+-- Password: admin123 (SHA-256 hash: EF2D127DE37B942BAAD06145E54B0C619A1F22327B2EBB4DDEC4A8FBC44F4FF4)
+INSERT INTO USERS (USER_ID, FULL_NAME, EMAIL, CONTACT, PASSWORD, USER_TYPE) 
+VALUES (USER_SEQ.NEXTVAL, 'Admin User', 'admin@eshop.com', '9999999999', 
+        'EF2D127DE37B942BAAD06145E54B0C619A1F22327B2EBB4DDEC4A8FBC44F4FF4', 'ADMIN');
+
+-- Insert sample seller
+-- Password: admin123 (SHA-256 hash: EF2D127DE37B942BAAD06145E54B0C619A1F22327B2EBB4DDEC4A8FBC44F4FF4)
+INSERT INTO USERS (USER_ID, FULL_NAME, EMAIL, CONTACT, PASSWORD, USER_TYPE) 
+VALUES (USER_SEQ.NEXTVAL, 'John Seller', 'seller@eshop.com', '8888888888', 
+        'EF2D127DE37B942BAAD06145E54B0C619A1F22327B2EBB4DDEC4A8FBC44F4FF4', 'SELLER');
+
+-- Insert sample regular user
+-- Password: admin123 (SHA-256 hash: EF2D127DE37B942BAAD06145E54B0C619A1F22327B2EBB4DDEC4A8FBC44F4FF4)
+INSERT INTO USERS (USER_ID, FULL_NAME, EMAIL, CONTACT, PASSWORD, USER_TYPE) 
+VALUES (USER_SEQ.NEXTVAL, 'Jane Customer', 'user@eshop.com', '7777777777', 
+        'EF2D127DE37B942BAAD06145E54B0C619A1F22327B2EBB4DDEC4A8FBC44F4FF4', 'USER');
+
+-- Insert sample products
+INSERT INTO PRODUCTS (PRODUCT_ID, PRODUCT_NAME, PRICE, BRAND, QUANTITY, DESCRIPTION, SELLER_ID) 
+VALUES (PRODUCT_SEQ.NEXTVAL, 'Samsung Galaxy S23', 75000.00, 'Samsung', 50, 
+        'Latest Samsung flagship smartphone with advanced camera system', 2);
+
+INSERT INTO PRODUCTS (PRODUCT_ID, PRODUCT_NAME, PRICE, BRAND, QUANTITY, DESCRIPTION, SELLER_ID) 
+VALUES (PRODUCT_SEQ.NEXTVAL, 'Apple iPhone 14', 85000.00, 'Apple', 30, 
+        'Premium iPhone with excellent camera performance and A16 Bionic chip', 2);
+
+INSERT INTO PRODUCTS (PRODUCT_ID, PRODUCT_NAME, PRICE, BRAND, QUANTITY, DESCRIPTION, SELLER_ID) 
+VALUES (PRODUCT_SEQ.NEXTVAL, 'OnePlus 11', 55000.00, 'OnePlus', 40, 
+        'Flagship OnePlus smartphone with Snapdragon processor and fast charging', 2);
+
+INSERT INTO PRODUCTS (PRODUCT_ID, PRODUCT_NAME, PRICE, BRAND, QUANTITY, DESCRIPTION, SELLER_ID) 
+VALUES (PRODUCT_SEQ.NEXTVAL, 'Dell Inspiron 15', 45000.00, 'Dell', 25, 
+        'High-performance laptop perfect for work and entertainment', 2);
+
+INSERT INTO PRODUCTS (PRODUCT_ID, PRODUCT_NAME, PRICE, BRAND, QUANTITY, DESCRIPTION, SELLER_ID) 
+VALUES (PRODUCT_SEQ.NEXTVAL, 'Sony WH-1000XM4', 25000.00, 'Sony', 100, 
+        'Industry-leading noise canceling wireless headphones', 2);
+
+-- ====================================================================
+-- CREATE INDEXES FOR PERFORMANCE
+-- ====================================================================
+
+-- Index for product search by seller
+CREATE INDEX IDX_PRODUCTS_SELLER ON PRODUCTS(SELLER_ID);
+
+-- Index for cart items by user
+CREATE INDEX IDX_CART_USER ON CART(USER_ID);
+
+-- Index for orders by user
+CREATE INDEX IDX_ORDERS_USER ON ORDERS(USER_ID);
+
+-- Index for order items by order
+CREATE INDEX IDX_ORDER_ITEMS_ORDER ON ORDER_ITEMS(ORDER_ID);
+
+-- Index for active products
+CREATE INDEX IDX_PRODUCTS_STATUS ON PRODUCTS(STATUS);
+
+-- Index for order status tracking
+CREATE INDEX IDX_ORDERS_STATUS ON ORDERS(ORDER_STATUS);
+
+-- ====================================================================
+-- COMMIT CHANGES
+-- ====================================================================
+
+COMMIT;
+
+-- ====================================================================
+-- VERIFICATION QUERIES
+-- ====================================================================
+
+-- Display creation summary
+SELECT 'Database schema created successfully!' AS MESSAGE FROM DUAL;
+SELECT '========================================' AS MESSAGE FROM DUAL;
+SELECT 'Tables created: 5' AS MESSAGE FROM DUAL;
+SELECT 'Sequences created: 5' AS MESSAGE FROM DUAL;
+SELECT 'Indexes created: 6' AS MESSAGE FROM DUAL;
+SELECT '========================================' AS MESSAGE FROM DUAL;
+
+-- Show table counts
+SELECT 'USERS: ' || COUNT(*) || ' records' AS MESSAGE FROM USERS;
+SELECT 'PRODUCTS: ' || COUNT(*) || ' records' AS MESSAGE FROM PRODUCTS;
+
+SELECT '========================================' AS MESSAGE FROM DUAL;
+SELECT 'Demo Login Credentials:' AS MESSAGE FROM DUAL;
+SELECT 'Admin: admin@eshop.com / admin123' AS MESSAGE FROM DUAL;
+SELECT 'Seller: seller@eshop.com / admin123' AS MESSAGE FROM DUAL;
+SELECT 'User: user@eshop.com / admin123' AS MESSAGE FROM DUAL;
+SELECT '========================================' AS MESSAGE FROM DUAL;
+
+SELECT 'Schema creation completed successfully!' AS MESSAGE FROM DUAL;
